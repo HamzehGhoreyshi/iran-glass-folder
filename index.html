@@ -90,8 +90,10 @@ let scale = 1, offX = 0, offY = 0;
 const onPointer = e => {
   if (opened >= 0) return;
   const x = (e.clientX - offX) / scale, y = (e.clientY - offY) / scale;
-  fanned = inRect(x, y, fanned ? FAN_ZONE : FOLDER_ZONE);
   const c = e.target.closest?.('.card');
+  // touch: tapping the folder again (not a photo) closes it back to the default state
+  if (e.type === 'pointerdown' && e.pointerType !== 'mouse' && fanned && !c && inRect(x, y, FOLDER_ZONE)) { fanned = false; hovered = -1; return; }
+  fanned = inRect(x, y, fanned ? FAN_ZONE : FOLDER_ZONE);
   hovered = fanned && c ? cardEls.indexOf(c) : -1;
 };
 addEventListener('pointermove', onPointer);
