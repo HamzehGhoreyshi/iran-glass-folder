@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DIR = import.meta.dirname, FPS = 60, PORT = 9341;
-const FORMATS = { feed: [1080, 1350], story: [1080, 1920], framer: [1920, 1080, '&zoom=1.15&cy=588'] };   // 4:5 X/LinkedIn feeds, 9:16 stories, 16:9 Framer site
+const FORMATS = { feed: [1080, 1350], story: [1080, 1920], framer: [1920, 1080, '&zoom=1.15&cy=588'], linkedin: [1080, 1080, '&cy=585'] };   // 4:5 X feed, 9:16 stories, 16:9 Framer site, 1:1 LinkedIn
 
 // ---- the mouse script, in stage coordinates (1080×1080 stage)
 const arcY = x => 262 + ((x - 540) / 122) ** 2 * 13 - 18;     // just above the centre of each card along the fan
