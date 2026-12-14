@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Iran Glass Folder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A frosted glass folder of Iran photos: hover and they fan open, click one to see it full size.">
+<style>
+  html, body { margin: 0; background: #fcfcfc; overflow: hidden; }
+  #stage { position: relative; width: 1080px; height: 1080px; overflow: hidden; background: #fcfcfc;
+    font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif; }
+  .abs { position: absolute; left: 0; top: 0; will-change: transform; }
+
+  html, body { height: 100%; }
+  /* Folder back: Iran flag as a soft green → white → red blend */
+  #back { width: 360px; height: 280px; transform-origin: 50% 100%; }
+  #back .tab { position: absolute; left: 0; top: 0; width: 140px; height: 60px; border-radius: 22px 22px 0 0;
+    background: #dcefe2; }
+  #back .body { position: absolute; left: 0; top: 40px; width: 360px; height: 240px; border-radius: 0 24px 18px 18px;
+    background: linear-gradient(180deg, #dcefe2 0%, #eef6f0 26%, #f7f7f7 50%, #f6e6e6 74%, #efcfcf 100%);
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,.6); }
+  #back .tab { box-shadow: inset 0 1.5px 0 rgba(255,255,255,.7); }
+  #back .tab, #back .body { outline: 1px solid rgba(0,0,0,.04); }
+  .card { cursor: pointer; }
+  #close { cursor: pointer; }
+
+  .card { width: 200px; height: 255px; border-radius: 22px; background-size: cover; background-position: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.08); transform-origin: 50% 50%; }
+
+  /* Folder front: frosted glass */
+  #front { width: 380px; height: 208px; border-radius: 26px; transform-origin: 50% 100%;
+    background: linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.22) 45%, rgba(255,255,255,.32) 100%);
+    -webkit-backdrop-filter: blur(16px) saturate(1.8) brightness(1.04); backdrop-filter: blur(16px) saturate(1.8) brightness(1.04);
+    border: 1px solid rgba(255,255,255,.7);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,1), inset 0 0 0 1px rgba(255,255,255,.35), inset 0 -10px 24px rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.05), 0 22px 40px rgba(0,0,0,.10), 0 2px 8px rgba(0,0,0,.05); }
+
+  #label { width: 1080px; text-align: center; }
+  #label b { display: block; font-size: 25px; font-weight: 500; color: #111; letter-spacing: -.2px; }
+  #label span { display: block; font-size: 16px; color: #8a8a8a; margin-top: 4px; }
+
+  #fname { width: 1080px; text-align: center; font-size: 24px; font-weight: 500; color: #111; }
+  #fname span { display: block; font-size: 19px; color: #9a9a9a; font-weight: 400; margin-top: 8px; filter: blur(.4px); }
+
+  #close { width: 36px; height: 36px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="back" class="abs" style="z-index:1"><div class="tab"></div><div class="body"></div></div>
+  <div id="cards"></div>
+  <div id="front" class="abs" style="z-index:20"></div>
+  <div id="label" class="abs"><b>Iran</b><span>6 files</span></div>
+  <div id="fname" class="abs" style="z-index:40"></div>
+  <svg id="close" class="abs" viewBox="0 0 30 30" style="z-index:40"><circle cx="15" cy="15" r="14" fill="#fff" stroke="#e2e2e2"/><path d="M10.5 10.5l9 9M19.5 10.5l-9 9" stroke="#444" stroke-width="1.8" stroke-linecap="round"/></svg>
+</div>
+
+<script>
+const PHOTOS = [
+  ['mazandaran-lake.jpg', 'Mazandaran'],
+  ['persepolis.jpg', 'Persepolis, Shiraz'],
+  ['milad-tower.jpg', 'Milad Tower, Tehran'],
+  ['shiraz-nasir-al-mulk.jpg', 'Nasir al-Mulk Mosque, Shiraz'],
+  ['isfahan-khaju-bridge.jpg', 'Khaju Bridge, Isfahan'],
+  ['mazandaran-forest.jpg', 'Mazandaran'],
+];
+const $ = id => document.getElementById(id);
+const cardEls = PHOTOS.map(([f], i) => {
+  const d = document.createElement('div');
+  d.className = 'card abs';
+  d.style.backgroundImage = `url(photos/${f})`;
+  d.onclick = e => { e.stopPropagation(); if (opened < 0 && fanned) open(i); };
+  $('cards').appendChild(d);
+  return d;
+});
+
+// ---- layout targets (stage is 1080×1080, scaled to fit the window)
+const MID = (PHOTOS.length - 1) / 2;
+const CX = 540, FRONT_TOP = 610, FRONT_H = 208;
+const closedCard = i => { const k = i - MID; return { x: CX + k * 13, y: 684 - (MID - Math.abs(k)) * 4, r: k * 2.2, s: .9, o: 1, rad: 22 }; };
+const fanCard = i => { const k = i - MID; return { x: CX + k * 122, y: 262 + k * k * 13, r: k * 11, s: 1, o: 1, rad: 22 }; };
+const openCard = { x: CX, y: 470, r: 0, s: 1.85, o: 1, rad: 14 };
+
+// ---- interaction state
+let fanned = false, hovered = -1, opened = -1;
+const inRect = (x, y, [l, t, r, b]) => x > l && x < r && y > t && y < b;
+const FOLDER_ZONE = [340, 470, 740, 830], FAN_ZONE = [120, 150, 960, 840];
+let scale = 1, offX = 0, offY = 0;
+
+const onPointer = e => {
+  if (opened >= 0) return;
+  const x = (e.clientX - offX) / scale, y = (e.clientY - offY) / scale;
+  fanned = inRect(x, y, fanned ? FAN_ZONE : FOLDER_ZONE);
+  const c = e.target.closest?.('.card');
+  hovered = fanned && c ? cardEls.indexOf(c) : -1;
+};
+addEventListener('pointermove', onPointer);
+addEventListener('pointerdown', onPointer);   // phones have no hover: a tap opens the fan
+document.documentElement.addEventListener('pointerleave', () => { if (opened < 0) { fanned = false; hovered = -1; } });
+function open(i) {
+  opened = i; hovered = -1;
+  const [file, place] = PHOTOS[i];
+  $('fname').innerHTML = `${file}<span>${place}</span>`;
+}
+const close = () => { if (opened >= 0) { opened = -1; } };
+$('close').onclick = e => { e.stopPropagation(); close(); };
+addEventListener('click', close);
+addEventListener('keydown', e => e.key === 'Escape' && close());
+
+// ---- springs: every animated value chases its target, so any interruption stays smooth
+const springs = {};
+function spring(key, target, dt, k = 260, d = 24) {
+  const s = springs[key] ??= { v: target, vel: 0 };
+  const steps = Math.ceil(dt / (1 / 240));
+  for (let n = 0; n < steps; n++) {
+    const h = dt / steps;
+    s.vel += (k * (target - s.v) - d * s.vel) * h;
+    s.v += s.vel * h;
+  }
+  return s.v;
+}
+
+function frame(dt) {
+  const isOpen = opened >= 0;
+  cardEls.forEach((el, i) => {
+    const k = Math.abs(i - MID);
+    let t = fanned || isOpen ? fanCard(i) : closedCard(i);
+    if (hovered >= 0 && !isOpen) {
+      const a = t.r * Math.PI / 180, d = i - hovered;
+      if (d === 0) t = { ...t, x: t.x + Math.sin(a) * 22, y: t.y - Math.cos(a) * 22, s: 1.04 };  // hovered: rise along its angle
+      else {                                               // neighbours make room: slide away along the arc, tilt a little more
+        const push = Math.sign(d) * (Math.abs(d) === 1 ? 38 : 22);
+        t = { ...t, x: t.x + Math.cos(a) * push, y: t.y + Math.sin(a) * push + 6, r: t.r + Math.sign(d) * 3 };
+      }
+    }
+    if (isOpen) t = i === opened ? openCard : { ...t, o: 0, s: t.s * .88, y: t.y + 40 };
+    // opening: cards rise out of the folder first (fast y), then spread (slower x/r); closing is the reverse
+    const out = fanned || isOpen, lag = k * 26;
+    const K = { y: out ? 340 : 170, x: out ? 170 - lag : 320, r: out ? 170 - lag : 320, s: 260, o: 300, rad: 260 };
+    const v = {};
+    for (const p in t) v[p] = spring(`c${i}${p}`, t[p], dt, K[p], p === 'o' ? 34 : 2 * Math.sqrt(K[p]) * .8);
+    el.style.transform = `translate(${v.x - 100}px, ${v.y - 127.5}px) rotate(${v.r}deg) scale(${v.s})`;
+    el.style.opacity = Math.max(0, Math.min(1, v.o));
+    el.style.borderRadius = v.rad + 'px';
+    el.style.zIndex = i === opened ? 30 : 3 + i;
+    el.style.pointerEvents = isOpen && i !== opened ? 'none' : '';
+  });
+
+  const fan = spring('fan', fanned || isOpen ? 1 : 0, dt, 220, 26);
+  const fOp = Math.max(0, Math.min(1, spring('fop', isOpen ? 0 : 1, dt, 300, 34)));
+  $('back').style.transform = `translate(${CX - 180}px, ${FRONT_TOP + FRONT_H - 330}px) scaleY(${1 - .04 * fan})`;
+  $('front').style.transform = `translate(${CX - 190}px, ${FRONT_TOP}px) perspective(900px) rotateX(${-6 - 16 * fan}deg)`;
+  $('back').style.opacity = $('front').style.opacity = $('label').style.opacity = fOp;
+  $('label').style.transform = `translate(0, ${FRONT_TOP + FRONT_H + 30}px)`;
+
+  const cp = Math.max(0, Math.min(1, spring('chrome', isOpen ? 1 : 0, dt, 260, 30)));
+  $('fname').style.transform = `translate(0, ${732 + 10 * (1 - cp)}px)`;
+  $('fname').style.opacity = cp;
+  $('close').style.transform = `translate(757px, 218px) scale(${.8 + .2 * cp})`;
+  $('close').style.opacity = cp;
+  $('close').style.pointerEvents = isOpen ? '' : 'none';
+}
+
+const fit = () => {
+  // optional framing for recordings: #capture&zoom=1.15&cy=588 scales the stage and centres stage-y `cy`
+  const q = new URLSearchParams(location.hash.slice(1)), zoom = +q.get('zoom') || 1, cy = +q.get('cy') || 540;
+  scale = Math.min(innerWidth, innerHeight) / 1080 * zoom;
+  offX = innerWidth / 2 - 540 * scale; offY = innerHeight / 2 - cy * scale;
+  Object.assign($('stage').style, { transformOrigin: '0 0', transform: `translate(${offX}px, ${offY}px) scale(${scale})` });
+};
+fit(); addEventListener('resize', fit);
+if (location.hash.includes('capture')) {
+  // recording mode (driven by record.mjs): time advances only through step(), and a drawn cursor stands in for the real one
+  $('stage').insertAdjacentHTML('beforeend', `<svg id="cursor" class="abs" viewBox="0 0 34 34" style="width:34px;height:34px;z-index:100;transform-origin:3px 3px;pointer-events:none">
+    <path d="M3 2.5v23.5l6-5.6 3.9 9 4-1.7-3.8-8.8 8.3-.3z" fill="#111" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`);
+  window.step = (dt, x, y, press) => {
+    frame(dt);
+    $('cursor').style.transform = `translate(${x - 3}px, ${y - 3}px) scale(${1 - .14 * press})`;
+  };
+  window.toClient = (x, y) => [offX + x * scale, offY + y * scale];
+} else {
+  let last = performance.now();
+  (function loop(now) { frame(Math.min((now - last) / 1000, 1 / 30)); last = now; requestAnimationFrame(loop); })(last);
+}
+</script>
+</body>
+</html>

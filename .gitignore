@@ -1,0 +1,6 @@
+exports/
+.chrome/
+.vercel/
+.DS_Store
+# old timed render, not part of the project
+/iran-folder.mp4
