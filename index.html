@@ -96,7 +96,8 @@ const onPointer = e => {
 };
 addEventListener('pointermove', onPointer);
 addEventListener('pointerdown', onPointer);   // phones have no hover: a tap opens the fan
-document.documentElement.addEventListener('pointerleave', () => { if (opened < 0) { fanned = false; hovered = -1; } });
+// only a mouse leaving closes the fan: a finger lifting also fires pointerleave, which would shut it right after a tap
+document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && opened < 0) { fanned = false; hovered = -1; } });
 function open(i) {
   opened = i; hovered = -1;
   const [file, place] = PHOTOS[i];
