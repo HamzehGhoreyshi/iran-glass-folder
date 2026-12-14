@@ -6,6 +6,8 @@ A frosted glass folder holding six photos of Iran. Hover and the photos rise out
 
 <a href="https://iran-glass-folder.vercel.app"><img src="docs/demo.gif" alt="A glass folder with the Iran flag colours: on hover six photos of Iran fan out, the cursor sweeps across them, opens the Nasir al-Mulk Mosque photo and closes it again" width="100%"></a>
 
+https://github.com/HamzehGhoreyshi/iran-glass-folder/raw/main/docs/demo.mp4
+
 ▶️ Full-quality video (1920×1080, 60 fps): [docs/demo.mp4](docs/demo.mp4)
 
 ## Inside
